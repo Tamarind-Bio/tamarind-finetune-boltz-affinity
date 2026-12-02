@@ -49,3 +49,31 @@ def as_path_list(value) -> list[str]:
     if path.is_dir():
         return sorted(str(p) for p in path.glob("*.a3m"))
     return [text]
+
+
+def single_path(value, what: str = "input file", error: type[Exception] = ValueError):
+    """The one path of a single-file input, or None when absent.
+
+    A single-file input arrives as a path string; a list input arrives as a JSON array. A one-element array (or a Python list) is
+    unwrapped so a caller written for one file does not turn the other shape into "no file uploaded"; several files raise `error`."""
+    if value in (None, "", "None"):
+        return None
+    if isinstance(value, (list, tuple)):
+        items = [str(v) for v in value if str(v)]
+    else:
+        text = str(value).strip()
+        items = None
+        if text.startswith("["):
+            for parse in (json.loads, ast.literal_eval):
+                try:
+                    parsed = parse(text)
+                except (ValueError, SyntaxError):
+                    continue
+                if isinstance(parsed, (list, tuple)):
+                    items = [str(v) for v in parsed if str(v)]
+                    break
+        if items is None:
+            items = [text]
+    if len(items) > 1:
+        raise error(f"{what}: expected one file, got {len(items)}.")
+    return items[0] if items else None

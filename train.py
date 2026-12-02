@@ -28,8 +28,8 @@ from pathlib import Path
 import tamarind as tm
 
 import tm_track
-from boltz_affinity_prep import prepare_training_set
-from platform_io import as_path_list, input_value
+from boltz_affinity_prep import TamarindInputError, prepare_training_set
+from platform_io import as_path_list, input_value, single_path
 
 ROOT = Path(__file__).resolve().parent
 
@@ -195,7 +195,7 @@ def main() -> None:
     hp = read_hyperparameters()
     work = Path(os.environ.get("BOLTZ_WORK_DIR") or Path(tempfile.gettempdir()) / "boltz-affinity-work")
     work.mkdir(parents=True, exist_ok=True)
-    table = input_value("trainingDataFile")
+    table = single_path(input_value("trainingDataFile"), "trainingDataFile", TamarindInputError)
     a3m = as_path_list(input_value("a3mFiles"))
 
     yaml_dir = work / "training_data"

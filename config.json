@@ -180,6 +180,12 @@
           "required": false
         },
         {
+          "type": "pdb",
+          "name": "poses_mmcif",
+          "path": "predictions/result/result_model_*.cif",
+          "required": false
+        },
+        {
           "type": "json",
           "name": "affinity_result",
           "path": "predictions/result/affinity_result.json"

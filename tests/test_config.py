@@ -7,6 +7,7 @@ from pathlib import Path
 
 import pytest
 
+import predictor as predictor_module
 import train
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -74,6 +75,13 @@ def test_produced_outputs_paths_are_valid_and_the_primary_csv_is_predictions():
     import predictor
 
     assert {c["name"] for c in primary[0]["columns"]} == {predictor.PRED_COLUMN, predictor.PROB_COLUMN, predictor.KCAL_COLUMN}
+
+
+@pytest.mark.parametrize(("output_type", "extension"), sorted(predictor_module.OUTPUT_FORMATS.items()))
+def test_every_accepted_output_type_has_its_poses_declared(output_type, extension):
+    """`outputType` pdb or mmcif both reach boltz; poses are only returned to the user when a produced output matches them."""
+    paths = [o["path"] for o in FINETUNE["predictor"]["producedOutputs"] if o["type"] == "pdb"]
+    assert f"predictions/result/result_model_*.{extension}" in paths, (output_type, paths)
 
 
 def test_no_tm_decorators_so_the_build_does_not_compare_the_block_with_them():

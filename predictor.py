@@ -34,6 +34,9 @@ from platform_io import as_path_list, input_value, inputs_json
 BOLTZ_CACHE = Path(os.environ.get("BOLTZ_CACHE", "/opt/boltz-cache"))
 CHECKPOINT_FILE = "boltz2_aff.ckpt"
 
+# `boltz predict --output_format` choices (click.Choice in upstream main.py) and the extension of the pose files each one writes.
+OUTPUT_FORMATS = {"pdb": "pdb", "mmcif": "cif"}
+
 PRED_COLUMN = "affinity_pred_value (log10(IC50))"
 PROB_COLUMN = "Binding Probability"
 KCAL_COLUMN = "pIC50 Binding Affinity (kcal/mol)"
@@ -76,6 +79,15 @@ def collect_outputs(results_root: Path, yaml_path: Path, destination: Path) -> N
     shutil.copy(yaml_path, destination / "result.yaml")
 
 
+def check_output_type(value) -> str:
+    """`outputType` (not a form field, as in the built-in tool, but honoured when supplied): pdb or mmcif, the formats boltz writes
+    and config.json declares as poses. Anything else would otherwise reach `boltz predict` as a bad CLI choice after the YAML work."""
+    text = str(value).strip()
+    if text not in OUTPUT_FORMATS:
+        raise TamarindInputError(f"outputType must be one of {', '.join(OUTPUT_FORMATS)} (got {text!r}).")
+    return text
+
+
 def affinity_row(affinity: dict) -> dict:
     """The built-in metrics.csv row (process_outputs.py:27885-27894)."""
     pred = affinity.get("affinity_pred_value")
@@ -113,7 +125,7 @@ class BoltzAffinityPredictor:
             settings["ligandType"] = ""
         a3m_paths = as_path_list(input_value("a3mFiles", inputs))
         num_samples = int(float(input_value("numSamples", inputs, 5)))
-        output_type = str(input_value("outputType", inputs, "pdb"))
+        output_type = check_output_type(input_value("outputType", inputs, "pdb"))
         num_recycles = input_value("numRecycles", inputs)
 
         work = Path(os.environ.get("BOLTZ_WORK_DIR") or tempfile.mkdtemp(prefix="boltz-affinity-predict-"))

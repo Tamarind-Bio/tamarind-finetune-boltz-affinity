@@ -13,6 +13,7 @@ Skipped when torch / pytorch_lightning are not installed (CI installs neither).
 """
 
 import ast
+import fnmatch
 import importlib.util
 import json
 import os
@@ -40,12 +41,12 @@ assert args[0] == "predict", args
 opt = {{args[i]: args[i + 1] for i in range(2, len(args) - 1) if args[i].startswith("--")}}
 ckpt = Path(opt["--affinity_checkpoint"])
 assert ckpt.is_file() and ckpt.name == "boltz2_aff.ckpt", ckpt
-assert opt["--diffusion_samples"] == "5" and opt["--output_format"] == "pdb"
+assert opt["--diffusion_samples"] == "5" and opt["--output_format"] == "{fmt}"
 assert "--write_full_pae" in args and "--write_full_pde" in args
 pred = Path(opt["--out_dir"]) / "boltz_results_result" / "predictions" / "result"
 pred.mkdir(parents=True)
 for rank in range(5):
-    (pred / f"result_model_{{rank}}.pdb").write_text("ATOM\\n")
+    (pred / f"result_model_{{rank}}.{ext}").write_text("ATOM\\n")
     (pred / f"confidence_result_model_{{rank}}.json").write_text(json.dumps({{"confidence_score": 0.5}}))
 (pred / "pre_affinity_result.npz").write_bytes(b"x")
 (pred / "affinity_result.json").write_text(json.dumps({{"affinity_pred_value": 1.5, "affinity_probability_binary": 0.25}}))
@@ -68,7 +69,7 @@ def run_dir(tmp_path, monkeypatch, table, a3m):
     monkeypatch.setenv("BOLTZ_WORK_DIR", str(tmp_path / "work"))
     monkeypatch.setenv("epochs", "3")
     monkeypatch.setenv("samplesPerEpoch", "40")
-    monkeypatch.setenv("trainingDataFile", str(table))
+    monkeypatch.setenv("trainingDataFile", json.dumps([str(table)]))  # a one-element array: the list shape must be unwrapped
     monkeypatch.setenv("a3mFiles", json.dumps([str(a3m)]))
     monkeypatch.chdir(ROOT)
 
@@ -125,7 +126,8 @@ def test_training_run_reports_what_the_platform_reads(run_dir):
     assert done.returncode == 0, done.stdout + done.stderr
 
 
-def test_predictor_serves_the_registered_directory(run_dir, tmp_path, monkeypatch):
+@pytest.mark.parametrize("output_type", ["pdb", "mmcif"])
+def test_predictor_serves_the_registered_directory(run_dir, tmp_path, monkeypatch, output_type):
     run, _ = run_dir
     train.main()
     records = [json.loads(line) for line in (run / "checkpoints.jsonl").read_text().splitlines()]
@@ -134,7 +136,7 @@ def test_predictor_serves_the_registered_directory(run_dir, tmp_path, monkeypatc
     bin_dir = tmp_path / "bin"
     bin_dir.mkdir()
     boltz = bin_dir / "boltz"
-    boltz.write_text(FAKE_BOLTZ.format(python=sys.executable))
+    boltz.write_text(FAKE_BOLTZ.format(python=sys.executable, fmt=output_type, ext=predictor.OUTPUT_FORMATS[output_type]))
     boltz.chmod(boltz.stat().st_mode | stat.S_IEXEC)
     monkeypatch.setenv("PATH", f"{bin_dir}{os.pathsep}{os.environ['PATH']}")
     monkeypatch.setenv("TAMARIND_RUN_DIR", str(tmp_path / "predict-run"))
@@ -142,7 +144,7 @@ def test_predictor_serves_the_registered_directory(run_dir, tmp_path, monkeypatc
     from tamarind.finetune import predict as sdk_predict
 
     out = tmp_path / "predictions.csv"
-    inputs = {"sequence": UBIQUITIN, "ligands": "CC(=O)Nc1ccc(O)cc1", "ligandType": "Auto-detect"}
+    inputs = {"sequence": UBIQUITIN, "ligands": "CC(=O)Nc1ccc(O)cc1", "ligandType": "Auto-detect", "outputType": output_type}
     sdk_predict.run(predictor.BoltzAffinityPredictor, weights_dir=weights, inputs=inputs, out=out)
 
     lines = out.read_text().splitlines()
@@ -150,7 +152,12 @@ def test_predictor_serves_the_registered_directory(run_dir, tmp_path, monkeypatc
     value, prob, kcal = (float(x) for x in lines[1].split(","))
     assert (value, prob) == (1.5, 0.25) and kcal == pytest.approx(-1 * (6 - 1.5) * 1.364)
     result = tmp_path / "predict-run" / "predictions" / "result"
-    assert sorted(p.name for p in result.glob("result_model_*.pdb")) == [f"result_model_{r}.pdb" for r in range(5)]
+    ext = predictor.OUTPUT_FORMATS[output_type]
+    assert sorted(p.name for p in result.glob("result_model_*")) == [f"result_model_{r}.{ext}" for r in range(5)]
+    # every pose the predictor writes is matched by a produced output config.json declares (else the platform never returns it)
+    declared = [o["path"] for o in json.loads((ROOT / "config.json").read_text())["finetune"]["predictor"]["producedOutputs"]]
+    for pose in result.glob("result_model_*"):
+        assert any(fnmatch.fnmatch(f"predictions/result/{pose.name}", pattern) for pattern in declared), pose.name
     assert (result / "affinity_result.json").is_file() and (result / "result.yaml").is_file()
 
     done = subprocess.run(

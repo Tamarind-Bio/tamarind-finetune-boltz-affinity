@@ -80,6 +80,15 @@ files, `affinity_result.json` and `result.yaml`, declared in `config.json` as `p
 **The affinity is not deterministic**: neither the built-in tool nor `boltz predict` seeds anything, and this port
 does not either; two identical calls give different poses and different affinities.
 
+`outputType` (not a form field, as in the built-in tool; honoured when supplied) is `pdb` (default) or `mmcif`; poses of either
+format are declared in `config.json` and returned (`result_model_<rank>.pdb` or `.cif`); any other value is refused.
+
+**The molecular-weight correction is off, as in the built-in tool.** Training uses the pinned configuration's
+`affinity_mw_correction: true`, but `boltz predict` only turns it on with `--affinity_mw_correction` (default false, and the CLI value
+overrides the one saved in the checkpoint). The built-in wrapper does not pass the flag, and neither does this predictor, so served
+`affinity_pred_value`s skip the ligand-molecular-weight calibration the head was trained with. Not changed here because it changes
+what every prediction returns.
+
 Models trained by this tool only. The pretrained Boltz-2 affinity head stays on the built-in `boltz` tool.
 
 ## Differences from the built-in Tamarind tool

@@ -311,16 +311,29 @@ def index_a3m_files(a3m_paths, msa_dir, log=print):
     return seq_to_a3m
 
 
-def read_training_table(table_path):
-    """The training table (csv or xlsx) as a DataFrame, plus the case/whitespace-insensitive column map."""
-    table_path = str(table_path)
+# Columns whose cells are identifiers or strings, never numbers: they are read as text so pandas cannot infer a numeric dtype for
+# a column that happens to look numeric (an all-numeric CCD column read "001" as 1, a different ligand). The affinity column is
+# left to pandas, as in the built-in. Lower-cased, matched like the required columns.
+TEXT_COLUMNS = ("protein", "ligand", "ligand_type", "ligand type")
+
+
+def _read_table(table_path, **kwargs):
     # keep_default_na=False so CCD codes that are also pandas NA tokens (NA = sodium) survive
     # as literal strings instead of being read as NaN and dropped; blank cells become "".
+    if table_path.lower().endswith(".xlsx"):
+        return pd.read_excel(table_path, keep_default_na=False, **kwargs)
+    return pd.read_csv(table_path, keep_default_na=False, **kwargs)
+
+
+def read_training_table(table_path):
+    """The training table (csv or xlsx) as a DataFrame, plus the case/whitespace-insensitive column map.
+
+    The one reader of every table this repo ingests: the identifier-like columns (TEXT_COLUMNS) are read as text."""
+    table_path = str(table_path)
     try:
-        if table_path.lower().endswith(".xlsx"):
-            df = pd.read_excel(table_path, keep_default_na=False)
-        else:
-            df = pd.read_csv(table_path, keep_default_na=False)
+        header = _read_table(table_path, nrows=0)
+        by_name = {str(c).strip().lower(): c for c in header.columns}
+        df = _read_table(table_path, dtype={by_name[n]: str for n in TEXT_COLUMNS if n in by_name})
     except Exception as e:  # noqa: BLE001
         raise TamarindInputError(f"Could not read training table {os.path.basename(table_path)}: {e}")
 

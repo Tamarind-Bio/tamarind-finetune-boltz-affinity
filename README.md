@@ -19,7 +19,9 @@ Inputs:
   refused), `ligand` (a SMILES string or a CCD code), `affinity` (measured **log10(IC50 in uM)**, between -8 and 8;
   values outside are refused because a raw nM or M IC50 trains a silently miscalibrated head). Optional `ligand_type`
   (`smiles` or `ccd`) is authoritative over the SMILES-versus-CCD guess; set it for codes such as `CO`, `NA`, `NO` that are
-  also valid SMILES. Rows with a blank protein, ligand or affinity are skipped. Example:
+  also valid SMILES. Rows with a blank protein, ligand or affinity are skipped. The protein, ligand and ligand_type columns
+  are read as text, so a numeric-looking CCD code such as `001` keeps its leading zeros (the affinity column is read as
+  numbers). Example:
 
   ```
   protein,ligand,affinity,ligand_type

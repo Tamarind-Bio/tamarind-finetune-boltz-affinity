@@ -1,5 +1,6 @@
 """The data preparation ported from tamarind-utils get_inputs.py (no GPU, no Boltz)."""
 
+import pandas as pd
 import pytest
 import yaml
 from conftest import UBIQUITIN
@@ -51,11 +52,25 @@ def test_blank_rows_are_skipped_and_an_empty_table_is_refused(tmp_path):
         prep.prepare_training_set(table, [], tmp_path / "y", tmp_path / "m")
 
 
-def test_ccd_codes_that_are_na_tokens_survive_keep_default_na(tmp_path):
-    table = tmp_path / "t.csv"
-    table.write_text(f"protein,ligand,affinity,ligand_type\n{UBIQUITIN},NA,1.0,ccd\n")
+@pytest.mark.parametrize(
+    ("suffix", "code"),
+    [
+        ("csv", "NA"),  # the keep_default_na case (sodium)
+        ("csv", "001"), ("csv", "007"), ("csv", "1E5"),  # all-numeric-looking: inferred as 1, 7, 100000.0 before the text dtype
+        ("xlsx", "001"),  # a text cell already survived; this row runs the xlsx branch of the one reader (nrows=0 header, dtype)
+    ],
+)
+def test_ccd_codes_survive_the_table_reader_literally(tmp_path, suffix, code):
+    """Codex 4788678164 (P2): a ligand column that is all numeric-looking was inferred numeric ("001" -> 1, a different
+    ligand). One row, so the whole column is the code: the shape pandas infers a dtype for."""
+    table = tmp_path / f"t.{suffix}"
+    rows = pd.DataFrame({"protein": [UBIQUITIN], "ligand": [code], "affinity": [1.0], "ligand_type": ["ccd"]})
+    if suffix == "csv":
+        rows.to_csv(table, index=False)
+    else:
+        rows.to_excel(table, index=False)
     prep.prepare_training_set(table, [], tmp_path / "y", tmp_path / "m")
-    assert yaml.safe_load((tmp_path / "y" / "complex_1.yaml").read_text())["sequences"][1]["ligand"]["ccd"] == "NA"
+    assert yaml.safe_load((tmp_path / "y" / "complex_1.yaml").read_text())["sequences"][1]["ligand"]["ccd"] == code
 
 
 def test_inference_yaml_follows_the_built_in_builder(tmp_path, a3m):

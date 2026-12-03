@@ -7,8 +7,11 @@ ENV DEBIAN_FRONTEND=noninteractive
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
     git wget curl ca-certificates build-essential \
-    python3 python3-pip python3-dev \
+    python3 python3-pip python3-dev python-is-python3 \
     && rm -rf /var/lib/apt/lists/*
+# run.sh calls `python`; Ubuntu's python3 package ships only `python3`, and python-is-python3 is the package that adds
+# /usr/bin/python (staging 2026-12-03: `run.sh: line 7: python: command not found`, exit 127). Checked at build time.
+RUN python --version
 
 RUN python3 -m pip install --no-cache-dir --upgrade pip setuptools wheel
 

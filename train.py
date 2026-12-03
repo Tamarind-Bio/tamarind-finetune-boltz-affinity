@@ -196,7 +196,9 @@ def main() -> None:
     work = Path(os.environ.get("BOLTZ_WORK_DIR") or Path(tempfile.gettempdir()) / "boltz-affinity-work")
     work.mkdir(parents=True, exist_ok=True)
     table = single_path(input_value("trainingDataFile"), "trainingDataFile", TamarindInputError)
-    a3m = as_path_list(input_value("a3mFiles"))
+    # Not named a3mFiles: the platform reserves that name on every custom tool for its own MSA staging, which needs a
+    # `sequence` setting a training job does not have (staging 2026-12-03: the orchestrator exits before /shared/env).
+    a3m = as_path_list(input_value("trainingMsaFiles"))
 
     yaml_dir = work / "training_data"
     n_complexes, rows = prepare_training_set(table, a3m, yaml_dir, work / "training_msas")

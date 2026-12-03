@@ -25,7 +25,7 @@
       "descr": "Table with one row per protein-ligand complex. Required columns: protein (a single chain; multi-chain complexes are not supported), ligand (SMILES or CCD code) and affinity (measured log10(IC50 in uM), between -8 and 8). Optional ligand_type (smiles or ccd) disambiguates codes such as CO or NA."
     },
     {
-      "name": "a3mFiles",
+      "name": "trainingMsaFiles",
       "type": "file",
       "list": true,
       "extension": [

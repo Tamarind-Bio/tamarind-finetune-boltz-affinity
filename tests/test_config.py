@@ -65,6 +65,14 @@ def test_predictor_inputs_are_valid_and_unreserved():
             assert entry["default"] in entry["options"]
 
 
+def test_training_inputs_do_not_use_the_name_the_platform_reserves_for_its_msa_staging():
+    """Staging 2026-12-03: a custom tool's job that carries `a3mFiles` goes through the platform's MSA staging
+    (tamarind-utils get_inputs.stage_custom_msas), which refuses it without a `sequence` setting; the orchestrator then
+    exits before /shared/env without stopping the job, and T2 re-enqueues it until the retries are spent."""
+    assert "a3mFiles" not in {i["name"] for i in CONFIG["inputs"]}
+    assert "trainingMsaFiles" in {i["name"] for i in CONFIG["inputs"]}
+
+
 def test_produced_outputs_paths_are_valid_and_the_primary_csv_is_predictions():
     pattern = re.compile(r"^[A-Za-z0-9_\-*?][A-Za-z0-9._\-*?]*(?:/[A-Za-z0-9_\-*?][A-Za-z0-9._\-*?]*)*$")
     outputs = FINETUNE["predictor"]["producedOutputs"]

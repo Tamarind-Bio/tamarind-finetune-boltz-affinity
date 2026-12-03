@@ -25,9 +25,12 @@ Inputs:
   protein,ligand,affinity,ligand_type
   MQIFVKTLTGKTITLEVEPSDTIENVKAKIQDKEGIPPDQQRLIFAGKQLEDGRTLSDYNIQKESTLHLVLRLRGG,CC(=O)Nc1ccc(O)cc1,0.4,smiles
   ```
-* **Precomputed MSAs** (`a3mFiles`, `.a3m`, optional, several allowed): one per unique protein. Each is joined to the
+* **Precomputed MSAs** (`trainingMsaFiles`, `.a3m`, optional, several allowed): one per unique protein. Each is joined to the
   rows by its first (query) sequence, so file names and order do not matter. A protein with no matching a3m trains
   single-sequence (`msa: empty`) with a warning in the log. There is no MSA server.
+  The training input is not called `a3mFiles` on purpose: the platform reserves that name on every custom tool for its own MSA
+  staging, which needs a `sequence` setting that a training job does not have (the job would never start). The served
+  predictor keeps `a3mFiles`, as it takes a `sequence`.
 
 ## Settings
 

@@ -70,7 +70,7 @@ def run_dir(tmp_path, monkeypatch, table, a3m):
     monkeypatch.setenv("epochs", "3")
     monkeypatch.setenv("samplesPerEpoch", "40")
     monkeypatch.setenv("trainingDataFile", json.dumps([str(table)]))  # a one-element array: the list shape must be unwrapped
-    monkeypatch.setenv("a3mFiles", json.dumps([str(a3m)]))
+    monkeypatch.setenv("trainingMsaFiles", json.dumps([str(a3m)]))
     monkeypatch.chdir(ROOT)
 
     upstream = tmp_path / "upstream"

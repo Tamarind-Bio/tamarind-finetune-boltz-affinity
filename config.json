@@ -1,0 +1,202 @@
+{
+  "displayName": "Boltz-2 Affinity Finetuning (open source)",
+  "description": "Finetune the Boltz-2 affinity head on your own protein-ligand table (one protein chain, a ligand SMILES or CCD code and a measured log10(IC50 in uM) per row, optional precomputed a3m MSAs), watch the training loss live, and predict affinity with the finetuned head. Open-source port of the built-in Boltz-2 Protein-Ligand Affinity Finetuning tool.",
+  "gpuType": "L40S",
+  "memory": "48Gi",
+  "cpu": 4,
+  "homeDiskGi": 50,
+  "tags": [
+    "finetuning",
+    "boltz-2",
+    "affinity",
+    "protein-ligand"
+  ],
+  "paperUrl": "https://github.com/molecularinformatics/Boltz2_affinity",
+  "inputs": [
+    {
+      "name": "trainingDataFile",
+      "type": "file",
+      "extension": [
+        "csv",
+        "xlsx"
+      ],
+      "required": true,
+      "displayName": "Training Data (.csv or .xlsx)",
+      "descr": "Table with one row per protein-ligand complex. Required columns: protein (a single chain; multi-chain complexes are not supported), ligand (SMILES or CCD code) and affinity (measured log10(IC50 in uM), between -8 and 8). Optional ligand_type (smiles or ccd) disambiguates codes such as CO or NA."
+    },
+    {
+      "name": "trainingMsaFiles",
+      "type": "file",
+      "list": true,
+      "extension": [
+        "a3m"
+      ],
+      "required": false,
+      "displayName": "Precomputed MSAs (.a3m)",
+      "descr": "One .a3m per unique protein, matched to table rows by the a3m's query (first) sequence, so file names and order do not matter. Proteins without an MSA train single-sequence, with lower accuracy."
+    }
+  ],
+  "finetune": {
+    "entrypoint": "train.py:main",
+    "timeoutHours": 24,
+    "artifact": "model",
+    "hyperparameters": {
+      "epochs": {
+        "type": "int",
+        "default": 10,
+        "min": 1,
+        "displayName": "Epochs",
+        "description": "Number of training epochs over the affinity heads."
+      },
+      "samplesPerEpoch": {
+        "type": "int",
+        "default": 500,
+        "min": 1,
+        "displayName": "Samples per Epoch",
+        "description": "Number of training samples drawn per epoch (random draws from the table, not a pass over it). Tune to your dataset size."
+      },
+      "learningRate": {
+        "type": "float",
+        "default": 0.0001,
+        "min": 0,
+        "displayName": "Learning Rate",
+        "description": "Max learning rate for the affinity-head optimizer."
+      }
+    },
+    "objective": {
+      "metric": "train/loss_epoch",
+      "mode": "min"
+    },
+    "plots": [
+      {
+        "type": "curve",
+        "metric": "train/loss_epoch"
+      },
+      {
+        "type": "curve",
+        "metric": "train/loss"
+      },
+      {
+        "type": "curve",
+        "metric": "train/affinity_loss_model1"
+      },
+      {
+        "type": "curve",
+        "metric": "train/affinity_loss_model2"
+      },
+      {
+        "type": "curve",
+        "metric": "train/lr"
+      },
+      {
+        "type": "distribution",
+        "metric": "train/loss_epoch"
+      },
+      {
+        "type": "scatter",
+        "metric": "train/loss_epoch",
+        "x": "learningRate"
+      }
+    ],
+    "predictor": {
+      "class": "predictor.py:BoltzAffinityPredictor",
+      "gpuType": "L40S",
+      "memory": "24Gi",
+      "inputs": [
+        {
+          "name": "sequence",
+          "type": "sequence",
+          "required": true,
+          "displayName": "Protein Sequence",
+          "descr": "Protein sequence of the target (use : between chains for a multimer). Upload a precomputed MSA below; chains without one run single-sequence."
+        },
+        {
+          "name": "ligands",
+          "type": "text",
+          "required": true,
+          "displayName": "Ligand SMILES or CCD codes",
+          "descr": "Ligand SMILES string(s), or CCD codes if you set the ligand type below. Several ligands in one complex are separated by a colon. Affinity is predicted for the small-molecule binder."
+        },
+        {
+          "name": "ligandType",
+          "type": "dropdown",
+          "options": [
+            "Auto-detect",
+            "SMILES",
+            "CCD"
+          ],
+          "default": "Auto-detect",
+          "required": false,
+          "displayName": "Ligand Type",
+          "descr": "How to read the ligand value. Auto-detect guesses SMILES vs CCD; set it explicitly when your ligand is a CCD code that also parses as a SMILES (e.g. CO, NA, NO)."
+        },
+        {
+          "name": "a3mFiles",
+          "type": "file",
+          "list": true,
+          "extension": [
+            "a3m"
+          ],
+          "required": false,
+          "displayName": "Precomputed MSAs (.a3m)",
+          "descr": "One .a3m per protein chain, matched to its chain by the a3m's query (first) sequence. A chain with no matching MSA runs single-sequence (lower accuracy)."
+        },
+        {
+          "name": "binderChain",
+          "type": "text",
+          "required": false,
+          "displayName": "Small Molecule Binder Chain",
+          "descr": "Optional, defaults to the first ligand's chain. Override only for complexes with multiple ligands. Chains are assigned in input order (1 protein + 1 ligand: the ligand is chain B)."
+        }
+      ],
+      "producedOutputs": [
+        {
+          "type": "csv",
+          "name": "predictions",
+          "path": "predictions.csv",
+          "primary": true,
+          "columns": [
+            {
+              "name": "affinity_pred_value (log10(IC50))",
+              "type": "number",
+              "displayName": "Predicted affinity (log10 IC50, uM)"
+            },
+            {
+              "name": "Binding Probability",
+              "type": "number",
+              "displayName": "Binding probability"
+            },
+            {
+              "name": "pIC50 Binding Affinity (kcal/mol)",
+              "type": "number",
+              "displayName": "Binding affinity (kcal/mol)"
+            }
+          ]
+        },
+        {
+          "type": "pdb",
+          "name": "poses",
+          "path": "predictions/result/result_model_*.pdb",
+          "required": false
+        },
+        {
+          "type": "pdb",
+          "name": "poses_mmcif",
+          "path": "predictions/result/result_model_*.cif",
+          "required": false
+        },
+        {
+          "type": "json",
+          "name": "affinity_result",
+          "path": "predictions/result/affinity_result.json"
+        },
+        {
+          "type": "json",
+          "name": "confidence",
+          "path": "predictions/result/confidence_result_model_*.json",
+          "required": false
+        }
+      ]
+    }
+  }
+}

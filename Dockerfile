@@ -14,7 +14,9 @@ RUN python3 -m pip install --no-cache-dir --upgrade pip setuptools wheel
 
 # Every pip install passes -c: boltz's own metadata is open-ended (torch>=2.2, cuequivariance_ops_cu12>=0.5.0), so a
 # later rebuild would otherwise resolve a different torch against the same cuequivariance pin. constraints.txt is the
-# freeze of the image the built-in tool was validated on (a conflict is a loud resolver error, not an ABI break).
+# freeze of the image the built-in tool was validated on (a conflict is a loud resolver error, not an ABI break), except click:
+# the freeze names 8.4.2, but boltz 2.2.1 pins click==8.1.7 and pip refuses the install (ResolutionImpossible, staging build
+# 2026-12-03). 8.1.7 also resolves together with the SDK.
 # Kept outside /app, and not exported as PIP_CONSTRAINT, so it cannot constrain anything pip installs at run time.
 COPY constraints.txt /opt/boltz-build/constraints.txt
 

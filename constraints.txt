@@ -16,7 +16,7 @@ certifi==2026.5.20
 cffi==2.0.0
 charset-normalizer==3.4.7
 chembl-structure-pipeline==1.2.2
-click==8.4.2
+click==8.1.7
 cryptography==50.0.0
 cuda-bindings==13.3.1
 cuda-pathfinder==1.5.5

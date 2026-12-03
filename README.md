@@ -61,7 +61,7 @@ there is no upper bound on epochs, and the time per epoch has not been measured 
 * **Final**: `final/train/loss_epoch` and `final/best_step`, also logged at the best checkpoint's step.
 
 Artifact (one directory): `boltz2_aff.ckpt` (a full Lightning checkpoint, the format the built-in tool shipped as
-`last.ckpt`, about 2 GB) and `tamarind_sidecar.json` (base model, hyperparameters, row count, upstream commit).
+`last.ckpt`; 4.25 GB measured on staging, 4,247,798,151 bytes) and `tamarind_sidecar.json` (base model, hyperparameters, row count, upstream commit).
 
 ## Serving the model
 
@@ -103,7 +103,7 @@ Only changes the platform forces or that tracking needs:
 * **Upstream checkpointing is switched off** (`disable_checkpoint=true`). The built-in tool kept a ~2 GB Lightning
   checkpoint per epoch (`save_top_k: -1`) and shipped the last one. The platform registers exactly one directory, the best
   `tm.checkpoint`, which `tm_hooks.py` writes (a full `trainer.save_checkpoint`, loadable by `boltz predict
-  --affinity_checkpoint`); the SDK keeps at most the best, the previous and the new one on disk. Because there is no
+  --affinity_checkpoint`); the SDK keeps at most the best, the previous and the new one on disk (three 4.25 GB checkpoints fit the 50 GiB disk). Because there is no
   held-out data, "best" is the epoch with the lowest mean training loss, which is not necessarily the last epoch the
   built-in tool ships.
 * **Reporting**: `vendor/trainv2.py` is upstream's file with one inserted call (`tm_hooks.build_callbacks`) before the

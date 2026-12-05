@@ -138,7 +138,7 @@ them and **refuses the build when a hand-written block differs from it**
 
 ```bash
 uv run --python 3.12 --with pytest --with pandas --with openpyxl --with rdkit \
-  --with https://github.com/Tamarind-Bio/tamarind-cli/archive/23aa8b33d5e0af24c53518a4eb9739329696eecf.tar.gz \
+  --with https://github.com/Tamarind-Bio/tamarind-cli/archive/c8aca7ebf7a488032334caa7f3eb719caeb75183.tar.gz \
   pytest tests -q
 ```
 

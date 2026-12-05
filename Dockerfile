@@ -39,7 +39,7 @@ RUN python3 -m pip install --no-cache-dir -c /opt/boltz-build/constraints.txt tr
 # The Tamarind SDK from the pinned commit of the public repo (PyPI 0.7.1 lacks tm.log_dataset), plus openpyxl for
 # .xlsx training tables.
 RUN python3 -m pip install --no-cache-dir -c /opt/boltz-build/constraints.txt \
-    https://github.com/Tamarind-Bio/tamarind-cli/archive/23aa8b33d5e0af24c53518a4eb9739329696eecf.tar.gz \
+    https://github.com/Tamarind-Bio/tamarind-cli/archive/c8aca7ebf7a488032334caa7f3eb719caeb75183.tar.gz \
     openpyxl tqdm
 
 # Boltz-2 weights and the CCD molecule library, from the public boltz-community/boltz-2 Hugging Face repo at a pinned

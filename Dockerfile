@@ -63,5 +63,15 @@ RUN set -eux; mkdir -p "$BOLTZ_CACHE"; cd "$BOLTZ_CACHE"; \
 # W&B is off (the training wrapper passes wandb=null); no stray process may reach the W&B API.
 ENV WANDB_MODE=disabled HF_HUB_OFFLINE=1
 
+# The job's uid has no /etc/passwd entry (the EKS cluster runs the pod as uid 1000), and importing boltz.main
+# pulls in torch._dynamo, whose cache_dir_utils.default_cache_dir() calls getpass.getuser() -- which raises
+# `KeyError: getpwuid(): uid not found: 1000` and kills `boltz predict` before any model work. getpass reads
+# LOGNAME/USER/LNAME/USERNAME before it consults pwd, so naming the user here fixes it for ANY uid, and the
+# explicit cache dirs mean nothing writes under a HOME that does not exist. Prediction on a root container
+# (Modal) never hit this, which is why training passed while every prediction failed.
+ENV USER=tamarind LOGNAME=tamarind HOME=/tmp \
+    TORCHINDUCTOR_CACHE_DIR=/tmp/torchinductor \
+    TRITON_CACHE_DIR=/tmp/triton
+
 WORKDIR /app
 COPY . /app

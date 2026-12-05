@@ -103,3 +103,19 @@ def test_no_tm_decorators_so_the_build_does_not_compare_the_block_with_them():
 @pytest.mark.parametrize("name", ["Dockerfile", "run.sh", "config.json", "train.py", "predictor.py", "tm_track.py"])
 def test_files_the_platform_needs_exist(name):
     assert (ROOT / name).is_file()
+
+
+def test_the_run_names_its_user_so_boltz_can_start_without_a_passwd_entry():
+    """`import boltz.main` pulls in torch._dynamo, whose default_cache_dir() calls getpass.getuser(). The EKS
+    cluster runs the pod as uid 1000 with no /etc/passwd entry, so that raised `KeyError: getpwuid(): uid not
+    found: 1000` and killed every prediction before any model work. getpass reads these env names before it
+    consults pwd, so naming the user is what makes it work at any uid. Asserted in BOTH places because the
+    predictor spawns `boltz predict` as a subprocess: the value has to be in the environment, not in-process."""
+    # Join line continuations so a multi-line ENV reads as one instruction.
+    dockerfile = (ROOT / "Dockerfile").read_text().replace("\\\n", " ")
+    run_sh = (ROOT / "run.sh").read_text()
+    for var in ("USER", "LOGNAME", "TORCHINDUCTOR_CACHE_DIR", "TRITON_CACHE_DIR"):
+        assert re.search(rf"^ENV .*\b{var}=", dockerfile, re.MULTILINE), f"Dockerfile does not set {var}"
+        assert re.search(rf"^export .*\b{var}=", run_sh, re.MULTILINE), f"run.sh does not re-export {var}"
+    # An existing value must win, so a runner that sets a real user or cache dir is not overridden.
+    assert 'USER="${USER:-' in run_sh and 'TORCHINDUCTOR_CACHE_DIR="${TORCHINDUCTOR_CACHE_DIR:-' in run_sh

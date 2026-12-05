@@ -220,6 +220,7 @@ def main() -> None:
         "numComplexes": n_complexes,
         "upstream": "molecularinformatics/Boltz2_affinity@bc06a0bf2446b6d6ec2953bcb1606a363a31d41d",
     }
+    tm.base_model(SIDECAR_BASE_MODEL)  # the pretrained weights the heads start from (boltz2_aff.ckpt), as in the sidecar
     train_heads(config_yaml, hp, sidecar)
 
     if not recorded_checkpoints():

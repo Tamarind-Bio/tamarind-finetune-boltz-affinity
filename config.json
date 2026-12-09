@@ -22,7 +22,8 @@
       ],
       "required": true,
       "displayName": "Training Data (.csv or .xlsx)",
-      "descr": "Table with one row per protein-ligand complex. Required columns: protein (a single chain; multi-chain complexes are not supported), ligand (SMILES or CCD code) and affinity (measured log10(IC50 in uM), between -8 and 8). Optional ligand_type (smiles or ccd) disambiguates codes such as CO or NA."
+      "descr": "Table with one row per protein-ligand complex. Required columns: protein (a single chain; multi-chain complexes are not supported), ligand (SMILES or CCD code) and affinity (measured log10(IC50 in uM), between -8 and 8). Optional ligand_type (smiles or ccd) disambiguates codes such as CO or NA.",
+      "example": "boltz-affinity-finetune-example.csv"
     },
     {
       "name": "trainingMsaFiles",
